@@ -104,8 +104,14 @@ freqCalc <- function(x, keyVars, w=NULL, alpha=1) {
     w_n <- "xxxxx_tmpweight_xxxxx"
   }
   dt <- xdt[,c(keyVars_n,w_n), with=FALSE]
-  # factors must be converted to numeric
-  dt <- dt[,lapply(.SD, as.numeric)]
+  # factors must be converted to numeric; character key variables via factor(),
+  # as.numeric() would turn their values into NA, i.e. into wildcards
+  dt <- dt[,lapply(.SD, function(v) {
+    if (is.character(v)) {
+      v <- factor(v)
+    }
+    as.numeric(v)
+  })]
   # weight-column is always 'weight'
   cn  <- names(dt)
   cn[length(cn)] <- "weight"

@@ -139,7 +139,7 @@ dRiskRMDWORK <- function(x, xm, k = 0.01, k2 = 0.05) {
   riskvec1 <- riskvec2 <- rep(0, nrow(x))
   riskvec1[w] <- rmd[w]
   if (length(which(ind == TRUE)) > 0) {
-    w2 <- as.integer(names(ind)[which(ind == TRUE)])
+    w2 <- unname(w[ind])
     riskvec2[w2] <- rmd[w2]
   } else {
     w2 <- NULL
