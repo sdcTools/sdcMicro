@@ -187,8 +187,8 @@ IL_correl <- function(x, xm) {
 
   stopifnot(is.data.frame(x), is.data.frame(xm))
 
-  x <- data.table::setDT(x)
-  xm <- data.table::setDT(xm)
+  x <- data.table::as.data.table(x)
+  xm <- data.table::as.data.table(xm)
 
   cn <- intersect(names(x), names(xm))
   if (length(cn) == 0) {
@@ -307,8 +307,8 @@ IL_variables <- function(x, xm) {
   }
 
   stopifnot(is.data.frame(x), is.data.frame(xm))
-  x <- data.table::setDT(x)
-  xm <- data.table::setDT(xm)
+  x <- data.table::as.data.table(x)
+  xm <- data.table::as.data.table(xm)
   stopifnot(nrow(x) == nrow(xm))
 
   cn <- intersect(names(x), names(xm))
@@ -316,21 +316,19 @@ IL_variables <- function(x, xm) {
     stop("please supply data.frames with overlapping variable names", call. = FALSE)
   }
 
-  cl_o <- sapply(cn, function(v) {
-    class(x[[v]])
-  })
-  cl_p <- sapply(cn, function(v) {
-    class(xm[[v]])
-  })
+  # type of each common variable: numeric (integer or double), ordered or nominal
+  vartype <- function(v) {
+    if (is.ordered(v)) "ordered" else if (is.numeric(v)) "numeric" else "nominal"
+  }
+  cl_o <- sapply(cn, function(v) vartype(x[[v]]))
+  cl_p <- sapply(cn, function(v) vartype(xm[[v]]))
 
-  # classes of common-variables must match
-  if(!all.equal(cl_o, cl_p)) {
+  # types of common-variables must match
+  if (!identical(cl_o, cl_p)) {
     stop("classes of common-variables in `x` and `xm` must be identical", call. = FALSE)
   }
 
-  inp <- data.frame(v = cn, type = "nominal")
-  inp[sapply(cn, function(v) inherits(x[[v]], "numeric")), "type"] <- "numeric"
-  inp[sapply(cn, function(v) inherits(x[[v]], "ordered")), "type"] <- "ordered"
+  inp <- data.frame(v = cn, type = unname(cl_o))
 
   # compute distances
   inp$dists <- sapply(1:nrow(inp), function(y) {

@@ -48,7 +48,9 @@ bfRiskFrac <- function(fk, pk) {
 #' evaluated numerically. It reduces to the closed forms used for
 #' \eqn{f_k = 1} and \eqn{f_k = 2}. Method \dQuote{approx} uses it for
 #' non-integer \eqn{f_k < 2} and keeps its approximation for \eqn{f_k > 2};
-#' method \dQuote{exact} uses it for all non-integer \eqn{f_k}.
+#' method \dQuote{exact} uses it for all \eqn{f_k > 2} and all non-integer
+#' \eqn{f_k} (the closed form for integer \eqn{f_k > 2} loses its precision
+#' in floating point arithmetic already for moderate \eqn{f_k}).
 #'
 #' @param x object from class freqCalc
 #' @param method approx (default) or exact
@@ -117,32 +119,10 @@ indivRisk <- function(x, method = "approx", qual = 1, survey = TRUE) {
     # non-integer counts: freqCalc() with 0 < alpha < 1 and missing values in the keys
     frac <- is.finite(fk) & is.finite(pk) & fk > 0 & pk > 0 & pk < 1 & fk != round(fk)
     if (method == "exact") {
-      A <- (pk^(1 - fk) - 1)/(fk - 1)
-      B <- function(fk, pk, i) {
-        (fk - 1 - i)^2/((i + 1) * (fk - 2 - i)) * (pk^(i + 2 - fk) - 1)/(pk^(i + 1 -
-          fk) - 1)
-      }
-      BB <- function(fk, pk) {
-        bb <- 0
-        for (m in 0:(fk - 3)) {
-          b <- 1
-          for (m2 in 0:m) {
-          b <- b * B(fk, pk, m2)
-          }
-          bb <- bb + (-1)^(m + 1) * b
-        }
-        bb
-      }
-      # r <- (pk/(1-pk)) * (A * (1 + (-1)^1 * B(0) ))
-      eins <- (pk/(1 - pk))^fk
-      drei <- (-1)^fk * log(pk)
       rk <- rep(0, N)
       for (k in 1:N) {
         if (frac[k]) {
           next
-        }
-        if (fk[k] > 2) {
-          rk[k] <- eins[k] * ((A[k] * (1 + BB(fk[k], pk[k]))) + drei[k])
         }
         if (fk[k] == 2) {
           rk[k] <- (pk[k]/(1 - pk[k])) - (((pk[k]/(1 - pk[k]))^2) * log(1/pk[k]))
@@ -150,6 +130,13 @@ indivRisk <- function(x, method = "approx", qual = 1, survey = TRUE) {
         if (fk[k] == 1) {
           rk[k] <- (pk[k]/(1 - pk[k])) * log(1/pk[k])
         }
+      }
+      # fk > 2: the closed form of Benedetti and Franconi, an alternating series multiplied
+      # by (pk / (1 - pk))^fk, loses all precision already for moderate fk (negative risks
+      # or risks above 1); the same posterior mean E(1/Fk | fk) is evaluated numerically
+      big <- !frac & is.finite(fk) & fk > 2 & is.finite(pk) & pk > 0
+      if (any(big)) {
+        rk[big] <- bfRiskFrac(fk[big], pk[big])
       }
     }
     if (method == "approx") {

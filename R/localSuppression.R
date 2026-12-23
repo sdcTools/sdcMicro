@@ -291,6 +291,9 @@ suppSubset <- function(x, k, importance, alpha) {
     if (is.factor(mat[[kV]])) {
       ex <- parse(text = paste0(kV, ":=as.numeric(", kV, ")"))
       mat[, eval(ex)]
+    } else if (is.character(mat[[kV]])) {
+      ex <- parse(text = paste0(kV, ":=as.numeric(factor(", kV, "))"))
+      mat[, eval(ex)]
     }
   }
   mat <- as.matrix(mat)

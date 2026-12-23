@@ -41,7 +41,9 @@ size \eqn{f_k} and probability \eqn{p_k = f_k/F_k}),
 evaluated numerically. It reduces to the closed forms used for
 \eqn{f_k = 1} and \eqn{f_k = 2}. Method \dQuote{approx} uses it for
 non-integer \eqn{f_k < 2} and keeps its approximation for \eqn{f_k > 2};
-method \dQuote{exact} uses it for all non-integer \eqn{f_k}.
+method \dQuote{exact} uses it for all \eqn{f_k > 2} and all non-integer
+\eqn{f_k} (the closed form for integer \eqn{f_k > 2} loses its precision
+in floating point arithmetic already for moderate \eqn{f_k}).
 }
 \note{
 The base individual risk method was developed by Benedetti,
